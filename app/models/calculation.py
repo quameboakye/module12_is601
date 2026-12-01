@@ -1,11 +1,10 @@
 from datetime import datetime
 import uuid
 from typing import List
-
 from sqlalchemy import Column, String, DateTime, ForeignKey, JSON, Float
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship, declared_attr
-
+from sqlalchemy.ext.declarative import declared_attr
 from app.database import Base
 
 
@@ -77,32 +76,20 @@ class AbstractCalculation:
         return relationship("User", back_populates="calculations")
 
     @classmethod
-    def create(
-        cls,
-        calculation_type: str,
-        user_id: uuid.UUID,
-        inputs: List[float]
-    ) -> "Calculation":
+    def create(cls, calculation_type: str, user_id: uuid.UUID, inputs: List[float]) -> "Calculation":
         calculation_classes = {
             'addition': Addition,
             'subtraction': Subtraction,
             'multiplication': Multiplication,
             'division': Division,
         }
-
         calculation_class = calculation_classes.get(calculation_type.lower())
-
         if not calculation_class:
-            raise ValueError(
-                f"Unsupported calculation type: {calculation_type}"
-            )
-
+            raise ValueError(f"Unsupported calculation type: {calculation_type}")
         return calculation_class(user_id=user_id, inputs=inputs)
 
     def get_result(self) -> float:
-        raise NotImplementedError(
-            "Subclasses must implement get_result() method"
-        )
+        raise NotImplementedError
 
     def __repr__(self):
         return f"<Calculation(type={self.type}, inputs={self.inputs})>"
@@ -121,12 +108,8 @@ class Addition(Calculation):
     def get_result(self) -> float:
         if not isinstance(self.inputs, list):
             raise ValueError("Inputs must be a list of numbers.")
-
         if len(self.inputs) < 2:
-            raise ValueError(
-                "Inputs must be a list with at least two numbers."
-            )
-
+            raise ValueError("Inputs must be a list with at least two numbers.")
         return sum(self.inputs)
 
 
@@ -136,17 +119,11 @@ class Subtraction(Calculation):
     def get_result(self) -> float:
         if not isinstance(self.inputs, list):
             raise ValueError("Inputs must be a list of numbers.")
-
         if len(self.inputs) < 2:
-            raise ValueError(
-                "Inputs must be a list with at least two numbers."
-            )
-
+            raise ValueError("Inputs must be a list with at least two numbers.")
         result = self.inputs[0]
-
         for value in self.inputs[1:]:
             result -= value
-
         return result
 
 
@@ -156,17 +133,11 @@ class Multiplication(Calculation):
     def get_result(self) -> float:
         if not isinstance(self.inputs, list):
             raise ValueError("Inputs must be a list of numbers.")
-
         if len(self.inputs) < 2:
-            raise ValueError(
-                "Inputs must be a list with at least two numbers."
-            )
-
+            raise ValueError("Inputs must be a list with at least two numbers.")
         result = 1
-
         for value in self.inputs:
             result *= value
-
         return result
 
 
@@ -176,18 +147,11 @@ class Division(Calculation):
     def get_result(self) -> float:
         if not isinstance(self.inputs, list):
             raise ValueError("Inputs must be a list of numbers.")
-
         if len(self.inputs) < 2:
-            raise ValueError(
-                "Inputs must be a list with at least two numbers."
-            )
-
+            raise ValueError("Inputs must be a list with at least two numbers.")
         result = self.inputs[0]
-
         for value in self.inputs[1:]:
             if value == 0:
                 raise ValueError("Cannot divide by zero.")
-
             result /= value
-
         return result
