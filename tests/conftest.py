@@ -1,3 +1,4 @@
+
 import socket
 import subprocess
 import time
@@ -10,7 +11,7 @@ import requests
 from faker import Faker
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
-from playwright.sync_api import sync_playwright, Browser
+from playwright.sync_api import sync_playwright, Browser, Page
 
 from app.database import Base, get_engine, get_sessionmaker
 from app.models.user import User
@@ -29,7 +30,6 @@ Faker.seed(12345)
 test_engine = get_engine(database_url=settings.DATABASE_URL)
 TestingSessionLocal = get_sessionmaker(engine=test_engine)
 
-
 def create_fake_user() -> Dict[str, str]:
     return {
         "first_name": fake.first_name(),
@@ -38,7 +38,6 @@ def create_fake_user() -> Dict[str, str]:
         "username": fake.unique.user_name(),
         "password": fake.password(length=12)
     }
-
 
 @contextmanager
 def managed_db_session():
@@ -52,7 +51,6 @@ def managed_db_session():
     finally:
         session.close()
 
-
 def wait_for_server(url: str, timeout: int = 30) -> bool:
     start_time = time.time()
     while (time.time() - start_time) < timeout:
@@ -64,10 +62,8 @@ def wait_for_server(url: str, timeout: int = 30) -> bool:
             time.sleep(1)
     return False
 
-
 class ServerStartupError(Exception):
     pass
-
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_database(request):
@@ -87,7 +83,6 @@ def setup_test_database(request):
         logger.info("Dropping test database tables...")
         drop_db()
 
-
 @pytest.fixture
 def db_session() -> Generator[Session, None, None]:
     session = TestingSessionLocal()
@@ -100,11 +95,9 @@ def db_session() -> Generator[Session, None, None]:
     finally:
         session.close()
 
-
 @pytest.fixture
 def fake_user_data() -> Dict[str, str]:
     return create_fake_user()
-
 
 @pytest.fixture
 def test_user(db_session: Session) -> User:
@@ -116,7 +109,6 @@ def test_user(db_session: Session) -> User:
     logger.info(f"Created test user ID: {user.id}")
     return user
 
-
 @pytest.fixture
 def seed_users(db_session: Session, request) -> List[User]:
     num_users = getattr(request, "param", 5)
@@ -126,12 +118,10 @@ def seed_users(db_session: Session, request) -> List[User]:
     logger.info(f"Seeded {len(users)} users.")
     return users
 
-
 def find_available_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.bind(('', 0))
         return s.getsockname()[1]
-
 
 @pytest.fixture(scope="session")
 def fastapi_server():
@@ -172,7 +162,6 @@ def fastapi_server():
         process.kill()
         logger.warning("Test server forcefully stopped.")
 
-
 @pytest.fixture(scope="session")
 def browser_context():
     with sync_playwright() as playwright:
@@ -186,7 +175,6 @@ def browser_context():
         finally:
             logger.info("Closing Playwright browser.")
             browser.close()
-
 
 @pytest.fixture
 def page(browser_context: Browser):
@@ -203,11 +191,9 @@ def page(browser_context: Browser):
         page.close()
         context.close()
 
-
 def pytest_addoption(parser):
     parser.addoption("--preserve-db", action="store_true", help="Keep test database after tests")
     parser.addoption("--run-slow", action="store_true", help="Run tests marked as slow")
-
 
 def pytest_collection_modifyitems(config, items):
     if not config.getoption("--run-slow"):
